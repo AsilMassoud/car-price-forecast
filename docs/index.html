@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سيارتك: بتثبت ولا بتنزل؟</title>
+<meta name="claude:search" content="Arabic car price forecaster: pick a brand, model and year, choose a future month or a span from 6 months to 10 years, and a random forest running in the page estimates the price on that date with a likely range, a line chart and a table. Also checks the model on past prices and shows its error and limits. Yellow road-sign look with a car on a sloping road. Also: car depreciation calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#18181b);--ink:light-dark(#17171a,#f4f4f2);--soft:light-dark(#55555c,#b9b9bf);--line:light-dark(#d9d9dc,#3b3b42);--sign:light-dark(#ffd21f,#e9bd10);--on:#17171a;--down:light-dark(#c02418,#ff8a7d);--hold:light-dark(#0b6b50,#5fd3ac);--track:light-dark(#ececee,#2b2b31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Readex Pro",Tahoma,Arial,sans-serif;overflow-x:clip}
+header,section,footer{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+header>*,section>*,footer>*{max-width:1080px;margin-inline:auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.2;margin-block:0 8px}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.3;margin-block:0 18px}
+p{margin-block:0 12px}
+header{background:var(--sign);color:var(--on);padding-bottom:0;overflow:clip}
+form{display:grid;grid-template-columns:2fr 4fr 2fr;gap:12px;margin-top:22px}
+label{display:grid;gap:4px;font-weight:500;font-size:15px}
+select,input,button{font:inherit;font-size:16px;min-height:48px;border-radius:8px;width:100%}
+select,input{border:2px solid var(--on);background:#fff;color:#17171a;padding:8px 12px}
+.model{direction:ltr}
+button{cursor:pointer;border:0}
+#go{grid-column:1/-1;background:var(--on);color:#fff;font-weight:700;font-size:18px}
+:focus-visible{outline:3px solid #2456e6;outline-offset:3px}
+ .hint{font-size:14px;margin:10px auto 0}
+.try{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.try button{width:auto;min-height:44px;padding:6px 14px;background:transparent;border:2px solid var(--on);color:var(--on);font-size:14px}
+#road{display:block;width:100%;height:auto;max-height:230px;margin-top:10px;overflow:visible}
+#tilt{transform-box:view-box;transform-origin:400px 130px;transition:transform .6s}
+#out{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px)}
+#out h2{margin:0;font-size:18px;font-weight:500;color:var(--soft)}
+.big{font-size:clamp(38px,7vw,64px);font-weight:700;line-height:1.3;margin:0}
+.drops{color:var(--down)}.holds{color:var(--hold)}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;gap:12px;align-items:center;margin-block:10px}
+.bar{height:20px;background:var(--track);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.bar i.hot{background:var(--sign)}
+.row b{min-width:3.2em}
+#mark{border-top:2px solid var(--line);padding-top:12px;font-weight:700;margin-top:14px}
+.about{border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,64px)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-block:0;padding:0;list-style:none}
+.facts strong{display:block;font-size:clamp(32px,5vw,48px);line-height:1.3}
+footer{background:var(--on);color:#f4f4f2;font-size:15px}
+footer a{color:var(--sign)}
+@media(max-width:640px){form,#out,.cols,.facts{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:reduce){#tilt{transition:none}}
+.when{grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;align-items:end;border:0;padding:0;margin:0}
+.spans{display:flex;flex-wrap:wrap;gap:6px}.spans button{flex:1;width:auto;min-width:72px;background:transparent;border:2px solid var(--on);color:var(--on);font-size:15px;padding:4px 8px}
+.spans button[aria-pressed=true]{background:var(--on);color:#fff}
+#chart{display:block;width:100%;height:280px;margin-top:26px;direction:ltr}#chart text{font:14px "Readex Pro",Tahoma,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:start;padding:10px 6px;border-bottom:1px solid var(--line)}th{font-weight:500;color:var(--soft)}tr.on td{font-weight:700;background:var(--track)}
+@media(max-width:640px){.when{grid-template-columns:1fr 1fr}.when .spans{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+<h1>سيارتك: بتثبت ولا بتنزل؟</h1>
+<p>اختار سيارتك والتاريخ، والنموذج بيتوقع كم رح يكون سعرها وقتها.</p>
+<form id="f">
+<label>الماركة<select id="brand" class="model"></select></label>
+<label>الموديل<select id="model" class="model"></select></label>
+<label>سنة الموديل<select id="year" class="model"></select></label>
+<label>السعر اليوم (ريال برازيلي)<input id="price" class="model" type="number" inputmode="numeric" min="500" step="1" required></label>
+<label>حجم المحرك (لتر)<input id="engine" class="model" type="number" inputmode="decimal" min="0.5" max="9" step="0.1" required></label>
+<label>الجير<select id="gear"><option value="1">أوتوماتيك</option><option value="0">عادي</option></select></label>
+<div class="when"><div><span id="sl" style="font-weight:500;font-size:15px">بعد قديش؟</span><div class="spans" id="spans" role="group" aria-labelledby="sl"></div></div>
+<label>أو اختار الشهر<select id="mon"></select></label><label>السنة<select id="yr" class="model"></select></label></div>
+<button id="go">توقع السعر</button>
+</form>
+<p class="hint">السعر والمحرك بيتعبوا لحالهم من البيانات. غيرهم، والتوقع بيتغير فوراً.</p>
+<div class="try" id="try"><span>جرب مباشرة:</span></div>
+<svg id="road" viewBox="0 0 800 230" role="img" aria-label="سيارة على طريق بيميل حسب توقع النموذج">
+<g id="tilt">
+<path d="M-2000 152H2800V900H-2000z" fill="#17171a"/>
+<path d="M-2000 186H2800" stroke="#ffd21f" stroke-width="6" stroke-dasharray="46 34"/>
+<g>
+<ellipse cx="400" cy="154" rx="132" ry="7" fill="#000" opacity=".35"/>
+<path d="M276 138c-6-26 4-40 34-45l34-5c22-26 44-38 78-38 36 0 58 14 76 40 26 4 38 16 36 48z" fill="#fff"/>
+<path d="M276 138c-3-11-3-20 0-27h257c2 7 2 16 1 27z" fill="#dcdce0"/>
+<path d="M360 88c16-18 32-26 54-27v27zM426 61c26 1 42 10 56 28l-56-1z" fill="#2c3a4a"/>
+<path d="M276 112h18v11h-19z" fill="#ffb000"/><path d="M516 108h17l1 13h-18z" fill="#c02418"/>
+<path d="M434 100h16" stroke="#17171a" stroke-width="4" stroke-linecap="round"/>
+<g fill="#17171a" stroke="#fff" stroke-width="3"><circle cx="330" cy="136" r="21"/><circle cx="480" cy="136" r="21"/></g>
+<g fill="#c9c9ce"><circle cx="330" cy="136" r="9"/><circle cx="480" cy="136" r="9"/></g>
+</g></g></svg>
+</header>
+
+<section aria-live="polite"><div id="out"><p id="wait">عم نحمل النموذج…</p></div><div><svg id="chart" role="img" aria-label="سعر السيارة المتوقع مع الوقت"></svg><div id="tab"></div></div></section>
+
+<section class="about"><h2>هل توقعاته بتصيب؟ جربناه على الماضي</h2><div id="past"></div></section>
+
+<section class="about"><div class="cols">
+<div><h2>كيف بيتوقع؟</h2>
+<p>النموذج تعلم من 26,098 سيارة كيف تغير سعرها من فبراير 2023 لأكتوبر 2026. بيشوف عمر سيارتك وسعرها ومحركها وجيرها وماركتها، وبيحسب كم بتخسر أو بتكسب كل سنة.</p>
+<p><b>سنة أو أقل:</b> الخطأ صغير (2% لـ 5%)، بس النموذج مو أحسن من "السعر ما بيتغير".</p>
+<p><b>3 لـ 5 سنين:</b> هون بيفيد أكثر. الخطأ حوالي 8% لـ 4 سنين، و11% لـ 5 سنين.</p>
+<p><b>أكثر من 5 سنين:</b> تقدير ضعيف. لما جربناه على 6 سنين غلط 24%، و"السعر ما بيتغير" غلط 20%.</p>
+<p>ما بيقدر يتوقع المفاجآت: بـ 2021 قفزت الأسعار حوالي 21% بسنة وحدة.</p></div>
+<div><h2>قديش بيغلط؟</h2><div id="acc"></div>
+<p>الخطأ الوسطي بعد 3 سنين و8 شهور، على سيارات ما شاف النموذج عائلتها. الأقل أحسن. الاختبار كان بنفس الفترة اللي تعلم منها، فالمستقبل ممكن يكون أصعب.</p></div>
+</div></section>
+
+<section class="about"><h2>ثلاث ملاحظات من البيانات</h2>
+<ul class="facts">
+<li><strong>91%</strong>من السيارات اللي عمرها 5 سنين أو أقل نزل سعرها، مقابل 35% من اللي عمرها 16 لـ 20 سنة.</li>
+<li><strong>26%</strong>بس من سيارات Honda نزل سعرها، مقابل 81% من Land Rover.</li>
+<li><strong>91%</strong>من أغلى السيارات نزل سعرها، مقابل 54% من الأرخص، بين السيارات اللي عمرها 10 سنين أو أقل.</li>
+</ul></section>
+
+<footer><p><b>للتجربة فقط، ومو نصيحة شراء.</b> الأسعار بالريال البرازيلي ومو معدلة حسب التضخم، فالنتائج ما بتمثل الكويت.</p>
+<p>البيانات: <a href="https://www.kaggle.com/datasets/caiquedourado/fipe-ficha-tecnica-veiculos">FIPE على Kaggle</a></p></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=n=>'<bdi>R$ '+Math.round(n).toLocaleString('en-US')+'</bdi>';
+const pct=c=>`<bdi dir="ltr">${c>0?'+':''}${c.toFixed(0)}%</bdi>`;
+const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const H=44/12,BASE=2026*12+9,LAST=2036*12+11,Q=[-.158,.174];
+const d0=new Date(),NOW=Math.max(d0.getFullYear()*12+d0.getMonth(),BASE+2);
+const SP=[['6 أشهر',6],['سنة',12],['3 سنين',36],['5 سنين',60],['10 سنين',120]];
+const tries=[['Camry 2023','Toyota','Camry XLE Hybrid 2.5 16V Aut.',2023],['Civic 2008','Honda','Civic Sedan LXS 1.8/1.8 Flex 16V Mec. 4p',2008],['Corolla 2017','Toyota','Corolla Dynamic 2.0 Flex 16V Aut.',2017]];
+let D={},cols=[],trees=[],pts=null;
+$('acc').innerHTML=[['"السعر ما بيتغير"',12.4],['العمر لحاله',9.8],['نموذج الموقع',7.7]].map(([n,v],i)=>`<div class="row"><span>${n}</span><span class="bar"><i class="${i==2?'hot':''}" style="width:${v/14*100}%"></i></span><b>${v}%</b></div>`).join('');
+const rate=(b,age,price,engine,gear)=>{
+ const x=cols.map(c=>c=='brand_'+b?1:0),set=(n,v)=>x[cols.indexOf(n)]=v;
+ set('age',age);set('price',price);set('engine',engine);set('automatic',gear);
+ let s=0;for(const [f,t,r] of trees){let i=0;while(f[i]>=0)i=x[f[i]]<=t[i]?i+1:r[i];s+=t[i]}
+ return s/trees.length};
+const forecast=(b,year,price,engine,gear,t)=>{let age=Math.max(0,2026-year);while(t>1e-9){const s=Math.min(t,H);price*=Math.exp(rate(b,age,price,engine,gear)*s);age+=s;t-=s}return price};
+window.forecastCar=forecast;
+const range=(p,t)=>{const k=t<=H?Math.sqrt(t/H):t/H;return Q.map(q=>p*Math.exp(q*k))};
+const label=m=>MON[m%12]+' '+Math.floor(m/12);
+const car=()=>D[$('brand').value][$('model').value],row=()=>car().rows.find(r=>r[0]==$('year').value);
+const opts=(e,a,v)=>{e.innerHTML=a.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(v!=null)e.value=v};
+const models=v=>opts($('model'),Object.keys(D[$('brand').value]).sort(),v);
+const years=v=>opts($('year'),car().rows.map(r=>r[0]),v);
+const fill=()=>{$('price').value=row()[1];$('engine').value=car().engine;$('gear').value=car().auto};
+const target=()=>+$('yr').value*12+ +$('mon').value;
+const setT=m=>{m=Math.min(LAST,Math.max(NOW+1,m));$('yr').value=Math.floor(m/12);$('mon').value=m%12};
+const line=a=>a.map((p,i)=>(i?'L':'M')+p.map(v=>v.toFixed(1)).join()).join('');
+const draw=()=>{
+ const s=$('chart'),w=s.clientWidth,h=280;if(!pts||!w){s.innerHTML='';return}
+ const {old,fut}=pts,end=fut[fut.length-1],m0=(old[0]||fut[0])[0],top=Math.max(...old.map(p=>p[1]),...fut.map(p=>p[3]))*1.12;
+ const X=m=>14+(m-m0)/(end[0]-m0)*(w-28),Y=v=>h-34-v/top*(h-58);
+ const tag=(m,v,at,txt,up)=>`<text x="${X(m)}" y="${Y(v)+(up?-14:24)}" text-anchor="${at}" font-weight="700">R$ ${Math.round(v).toLocaleString('en-US')}</text><text x="${X(m)}" y="${h-8}" text-anchor="${at}">${txt}</text>`;
+ const mid=old.length&&X(BASE)-X(m0)>150&&X(end[0])-X(BASE)>150;
+ s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ s.innerHTML=`<path d="M14 ${Y(0)}H${w-14}" stroke="var(--line)"/><path d="${line([...fut.map(p=>[X(p[0]),Y(p[3])]),...fut.slice().reverse().map(p=>[X(p[0]),Y(p[2])])])}Z" fill="var(--sign)" opacity=".28"/>${old.length?`<path d="${line([...old,fut[0]].map(p=>[X(p[0]),Y(p[1])]))}" fill="none" stroke="var(--ink)" stroke-width="3"/>`:''}<path d="${line(fut.map(p=>[X(p[0]),Y(p[1])]))}" fill="none" stroke="var(--sign)" stroke-width="4" stroke-dasharray="9 6"/>${[...old.slice(0,1),fut[0],end].map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="6" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`).join('')}${tag(...(old[0]||fut[0]).slice(0,2),'start',label((old[0]||fut[0])[0]),1)}${mid?tag(BASE,fut[0][1],'middle',label(BASE),1):''}${tag(end[0],end[1],'end',label(end[0]),1)}`};
+const show=()=>{
+ const price=+$('price').value,engine=+$('engine').value;
+ if(!(price>0&&engine>0)){$('out').innerHTML='<p>اكتب السعر وحجم المحرك أول.</p>';$('tab').innerHTML='';pts=null;draw();return}
+ const T=Math.min(LAST,Math.max(NOW+1,target())),at=m=>{const t=(m-BASE)/12,p=forecast($('brand').value,+$('year').value,price,engine,+$('gear').value,t);return [m,p,...(t?range(p,t):[p,p])]};
+ if(T!=target())setT(T);
+ const [,p,lo,hi]=at(T),c=(p/price-1)*100,t=(T-BASE)/12,w=c<-5?['بتنزل','drops']:c>5?['بتزيد','holds']:['بتثبت','holds'];
+ [...$('spans').children].forEach((b,i)=>b.setAttribute('aria-pressed',Math.min(LAST,NOW+SP[i][1])==T));
+ $('tilt').style.transform=`rotate(${Math.max(-9,Math.min(9,c/4)).toFixed(1)}deg)`;
+ $('out').innerHTML=`<div><h2>السعر المتوقع بـ ${label(T)}</h2><p class="big"><bdi dir="ltr">R$ ${Math.round(p).toLocaleString('en-US')}</bdi></p><p>غالباً بين ${num(lo)} و ${num(hi)}.</p>${t>5.5?'<p><b>هاد تقدير ضعيف:</b> النموذج غلط كثير لما جربناه على أكثر من 5 سنين.</p>':''}</div>
+ <div><h2>مقارنة مع سعرها اليوم</h2><p class="big ${w[1]}">${w[0]} ${pct(c)}</p><p>${c<0?'بتخسر':'بتكسب'} حوالي <b>${num(Math.abs(p-price))}</b> من سعرها اليوم، ${num(price)}.</p></div>`;
+ const r=row(),old=r.length>2&&price==r[1]?[[2023*12+1,r[2]]]:[],f=[];for(let m=BASE;m<T;m+=3)f.push(at(m));f.push(at(T));pts={old,fut:f};draw();
+ $('tab').innerHTML=`<table><thead><tr><th>المدة</th><th>السعر المتوقع</th><th>التغير</th></tr></thead><tbody>${SP.map(([n,k])=>{const m=Math.min(LAST,NOW+k),v=at(m)[1];return `<tr class="${m==T?'on':''}"><td>بعد ${n}${k>66?' (تقدير ضعيف)':''}</td><td>${num(v)}</td><td>${pct((v/price-1)*100)}</td></tr>`}).join('')}</tbody></table>`};
+const past=()=>{
+ const r=row(),name=`<bdi>${esc($('brand').value)} ${esc($('model').value)} ${r[0]}</bdi>`;
+ if(r.length<4){$('past').innerHTML=`<p>${name}: ما إلها سعر بفبراير 2023، فما بنقدر نقارن. جرب سيارة موديلها أقدم.</p>`;return}
+ const er=Math.abs(r[3]/r[1]-1)*100,top=Math.max(r[1],r[2],r[3]);
+ $('past').innerHTML=`<div class="cols"><div><p>${name}</p><p>أعطينا النموذج سعرها بفبراير 2023 بس، وطلبنا منه سعر أكتوبر 2026.</p><p id="mark">غلط بـ ${er.toFixed(0)}%${er<=10?'، يعني كان قريب.':er<=20?'، يعني مقبول.':'، يعني كان بعيد.'}</p></div><div>${[['فبراير 2023',r[2],''],['توقع النموذج',r[3],'hot'],['السعر الحقيقي',r[1],'']].map(([n,v,k])=>`<div class="row"><span>${n}</span><span class="bar"><i class="${k}" style="width:${v/top*100}%"></i></span><b>${num(v)}</b></div>`).join('')}</div></div>`};
+const all=()=>{fill();show();past()};
+const see=()=>$('out').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+const pick=t=>{$('brand').value=t[1];models(t[2]);years(t[3]);all()};
+$('mon').innerHTML=MON.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+opts($('yr'),Array.from({length:2037-Math.floor(NOW/12)},(_,i)=>Math.floor(NOW/12)+i));
+SP.forEach(([n,k])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{setT(NOW+k);if(trees.length)show()};$('spans').append(b)});
+setT(NOW+36);
+$('brand').onchange=()=>{models();years();all()};
+$('model').onchange=()=>{years();all()};
+$('year').onchange=all;
+for(const i of ['price','engine','gear','mon','yr'])$(i).oninput=()=>{if(trees.length)show()};
+$('f').onsubmit=e=>{e.preventDefault();if(trees.length){show();see()}};
+tries.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t[0];b.onclick=()=>{if(trees.length){pick(t);see()}};$('try').append(b)});
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()});
+Promise.all([get('cars.json'),get('model.json')]).then(([a,m])=>{
+ cols=m[0];trees=m.slice(1);
+ for(const [b,n,engine,auto,rows] of a)(D[b]??={})[n]={engine,auto,rows};
+ opts($('brand'),Object.keys(D).sort());
+ const go=s=>{const t=s?.t;if(s?.m)setT(s.m);if(D[t?.[1]]?.[t[2]]){pick(t);if(s.v){[$('price').value,$('engine').value,$('gear').value]=s.v;show()}}else pick(tries[0])};
+ const h=window.claude?.hot;h?.snapshot?.(()=>({t:['',$('brand').value,$('model').value,$('year').value],v:[$('price').value,$('engine').value,$('gear').value],m:target()}));h?.ready?h.ready(go):go(h?.data)
+}).catch(()=>{$('out').innerHTML='<p>ما قدرنا نحمل النموذج. حدّث الصفحة وجرب مرة ثانية.</p>'});
+}
+</script>
+</body></html>
